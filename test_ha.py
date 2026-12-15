@@ -1,0 +1,22 @@
+from unittest.mock import patch
+
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.zhimi_airmonitor import DOMAIN
+from custom_components.zhimi_airmonitor.client import Monitor
+
+
+async def test_setup(hass, enable_custom_integrations):
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="1", title="Monitor",
+                            data={"host": "127.0.0.1", "token": "ab" * 16})
+    entry.add_to_hass(hass)
+    with patch.object(Monitor, "status", return_value={
+        "power": "on", "aqi": 12, "battery": 94, "usb_state": "on", "time_state": "off"
+    }), patch.object(Monitor, "timezone") as timezone:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert len(hass.states.async_all()) >= 6
+        button = next(s.entity_id for s in hass.states.async_all("button") if "zhimi" in s.entity_id)
+        await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+        timezone.assert_called_once_with(hass.config.time_zone)
+        assert await hass.config_entries.async_unload(entry.entry_id)

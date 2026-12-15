@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+probe.py
+*.zip
+.venv/
+.env
+.private/

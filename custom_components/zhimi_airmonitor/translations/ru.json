@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Zhimi Air Monitor",
+        "data": {
+          "host": "IPv4-адрес",
+          "token": "Токен miIO"
+        }
+      }
+    },
+    "error": {
+      "invalid_input": "Проверьте IPv4 и токен из 32 шестнадцатеричных символов.",
+      "cannot_connect": "Не удалось прочитать данные zhimi.airmonitor.v1. Проверьте питание, адрес, токен и доступность UDP 54321."
+    },
+    "abort": {
+      "already_configured": "Монитор уже добавлен."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "aqi": {
+        "name": "Индекс качества воздуха"
+      },
+      "battery": {
+        "name": "Заряд батареи"
+      }
+    },
+    "binary_sensor": {
+      "usb_state": {
+        "name": "Питание по USB"
+      }
+    },
+    "switch": {
+      "power": {
+        "name": "Питание"
+      },
+      "time_state": {
+        "name": "Показывать часы"
+      }
+    },
+    "button": {
+      "timezone": {
+        "name": "Применить часовой пояс HA (экспериментально)"
+      }
+    }
+  }
+}
