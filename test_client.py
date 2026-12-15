@@ -33,6 +33,26 @@ class TestMonitor(unittest.TestCase):
         with self.assertRaises(client.MonitorError):
             self.monitor._unpack(packet, 8)
 
+    def test_fallback(self):
+        missing = client.MethodUnavailable("-32601")
+        with patch.object(self.monitor, "call", side_effect=[missing, ["ok"]]) as rpc:
+            self.monitor.timezone("Europe/Moscow")
+            self.assertEqual(rpc.call_count, 2)
+            rpc.assert_called_with("set_timezone", ["Europe/Moscow"])
+        with patch.object(self.monitor, "call", side_effect=[missing, missing, {"fw_ver": "1.2"}]):
+            with self.assertRaises(client.TimezoneUnavailable) as err:
+                self.monitor.timezone("Europe/Moscow")
+            self.assertEqual(err.exception.firmware, "1.2")
+        with patch.object(self.monitor, "call", side_effect=TimeoutError) as rpc:
+            with self.assertRaises(TimeoutError):
+                self.monitor.timezone("Europe/Moscow")
+            self.assertEqual(rpc.call_count, 1)
+
+    def test_method_unavailable(self):
+        packet = self.monitor._pack(self.header, {"id": 9, "error": {"code": -32601}})
+        with self.assertRaises(client.MethodUnavailable):
+            self.monitor._unpack(packet, 9)
+
     def test_props(self):
         with patch.object(self.monitor, "call", return_value=["on", 17, 100, "on", "off"]):
             self.assertEqual(self.monitor.status()["aqi"], 17)

@@ -19,6 +19,16 @@ class MonitorError(Exception):
     pass
 
 
+class MethodUnavailable(MonitorError):
+    pass
+
+
+class TimezoneUnavailable(MonitorError):
+    def __init__(self, firmware):
+        self.firmware = firmware
+        super().__init__("Both time zone methods unavailable (-32601)")
+
+
 def md5(data):
     return hashlib.md5(data, usedforsecurity=False).digest()
 
@@ -59,6 +69,8 @@ class Monitor:
         if "error" in reply:
             error = reply["error"]
             code = error.get("code") if isinstance(error, dict) else "unknown"
+            if str(code) == "-32601":
+                raise MethodUnavailable("miIO method unavailable (-32601)")
             raise MonitorError(f"miIO error {code}")
         return reply.get("result")
 
@@ -105,4 +117,18 @@ class Monitor:
             raise MonitorError(f"{method} was not acknowledged")
 
     def timezone(self, zone):
-        self.set("miIO.config_tz", {"tz": zone})
+        for method, params in (("miIO.config_tz", {"tz": zone}), ("set_timezone", [zone])):
+            try:
+                self.set(method, params)
+                return
+            except MethodUnavailable:
+                continue
+        # Only retrieve the firmware version for diagnostics. Never log miIO.info.
+        firmware = "?"
+        try:
+            info = self.call("miIO.info", [])
+            if isinstance(info, dict) and isinstance(info.get("fw_ver"), str):
+                firmware = info["fw_ver"][:48]
+        except (MonitorError, OSError):
+            pass
+        raise TimezoneUnavailable(firmware)

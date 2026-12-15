@@ -1,4 +1,9 @@
 {
+  "exceptions": {
+    "timezone_unavailable": {
+      "message": "Монитор отклонил обе команды часового пояса (−32601). Прошивка {firmware}. Время не изменено."
+    }
+  },
   "config": {
     "step": {
       "user": {

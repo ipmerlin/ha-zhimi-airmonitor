@@ -1,4 +1,9 @@
 {
+  "exceptions": {
+    "timezone_unavailable": {
+      "message": "Both time zone commands are unavailable (-32601). Firmware {firmware}. Time unchanged."
+    }
+  },
   "config": {
     "step": {
       "user": {

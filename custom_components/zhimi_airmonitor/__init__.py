@@ -6,7 +6,7 @@ import logging
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .client import Monitor, MonitorError
+from .client import Monitor, MonitorError, TimezoneUnavailable
 
 DOMAIN = "zhimi_airmonitor"
 PLATFORMS = ["sensor", "binary_sensor", "switch", "button"]
@@ -30,6 +30,12 @@ class Coordinator(DataUpdateCoordinator):
         async with self.lock:
             try:
                 await self.hass.async_add_executor_job(func, *args)
+            except TimezoneUnavailable as exc:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="timezone_unavailable",
+                    translation_placeholders={"firmware": exc.firmware},
+                ) from exc
             except (MonitorError, OSError) as exc:
                 raise HomeAssistantError(str(exc)) from exc
         await self.async_request_refresh()
