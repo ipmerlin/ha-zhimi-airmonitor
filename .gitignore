@@ -5,3 +5,4 @@ probe.py
 .venv/
 .env
 .private/
+*.bin

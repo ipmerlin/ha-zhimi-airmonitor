@@ -4,6 +4,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.zhimi_airmonitor import DOMAIN
 from custom_components.zhimi_airmonitor.client import Monitor
+from custom_components.zhimi_airmonitor.diagnostics import async_get_config_entry_diagnostics
 
 
 async def test_form(hass, enable_custom_integrations):
@@ -28,4 +29,12 @@ async def test_setup(hass, enable_custom_integrations):
         button = next(s.entity_id for s in hass.states.async_all("button") if "zhimi" in s.entity_id)
         await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
         timezone.assert_called_once_with(hass.config.time_zone)
+        with patch.object(Monitor, "call", side_effect=[
+            {"model": "zhimi.airmonitor.v1", "fw_ver": "1.4.3_8103", "token": "private"},
+            ["idle"],
+        ]) as rpc:
+            data = await async_get_config_entry_diagnostics(hass, entry)
+            assert data == {"model": "zhimi.airmonitor.v1", "fw_ver": "1.4.3_8103",
+                            "ota_state": "idle", "usb_state": "on", "battery": 94}
+            assert [c.args[0] for c in rpc.call_args_list] == ["miIO.info", "miIO.get_ota_state"]
         assert await hass.config_entries.async_unload(entry.entry_id)
