@@ -1,0 +1,20 @@
+name: Zhimi Clock Lab
+slug: zhimi_clock
+version: "0.1.0"
+description: "Экспериментальный локальный сервер времени для одного Zhimi Air Monitor v1"
+url: https://github.com/ipmerlin/ha-zhimi-airmonitor/tree/main/zhimi_clock
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: manual
+ports:
+  18053/udp: 18053
+ports_description:
+  18053/udp: "miIO time requests from the configured monitor only"
+options:
+  monitor_ip: ""
+  offset_minutes: 0
+schema:
+  monitor_ip: str
+  offset_minutes: "int(-720,720)"

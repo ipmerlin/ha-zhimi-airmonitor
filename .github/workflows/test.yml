@@ -3,6 +3,18 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  clock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t zhimi-clock ./zhimi_clock
+      - run: |
+          mkdir -p "$RUNNER_TEMP/options"
+          echo '{"monitor_ip":"10.0.0.2","offset_minutes":0}' > "$RUNNER_TEMP/options/options.json"
+          docker run -d --name clock -v "$RUNNER_TEMP/options:/data:ro" zhimi-clock
+          sleep 3
+          docker logs clock | grep 18053
+          test "$(docker inspect -f '{{.State.Running}}' clock)" = true
   test:
     runs-on: ubuntu-latest
     steps:
