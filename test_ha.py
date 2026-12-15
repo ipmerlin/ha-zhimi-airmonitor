@@ -6,6 +6,15 @@ from custom_components.zhimi_airmonitor import DOMAIN
 from custom_components.zhimi_airmonitor.client import Monitor
 
 
+async def test_form(hass, enable_custom_integrations):
+    form = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert form["step_id"] == "user"
+    result = await hass.config_entries.flow.async_configure(
+        form["flow_id"], {"host": "127.0.0.1", "token": "short"}
+    )
+    assert result["errors"] == {"base": "invalid_input"}
+
+
 async def test_setup(hass, enable_custom_integrations):
     entry = MockConfigEntry(domain=DOMAIN, unique_id="1", title="Monitor",
                             data={"host": "127.0.0.1", "token": "ab" * 16})
