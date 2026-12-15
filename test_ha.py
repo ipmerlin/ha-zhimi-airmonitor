@@ -30,7 +30,7 @@ async def test_setup(hass, enable_custom_integrations):
         form = await flow.async_init(entry.entry_id)
         assert form["step_id"] == "init"
         with patch("custom_components.zhimi_airmonitor.config_flow.load_image", return_value=("TEST", b"test")), patch("custom_components.zhimi_airmonitor.config_flow.preflight", return_value=None):
-            form = await flow.async_configure(form["flow_id"], {"image": "test"})
+            form = await flow.async_configure(form["flow_id"], {"image": "a" * 32})
             assert form["step_id"] == "confirm"
             cancelled = await flow.async_configure(form["flow_id"], {"confirm": False})
             assert cancelled["reason"] == "cancelled"

@@ -26,7 +26,7 @@ def test_reject_image(tmp_path):
             ota.load_image(None, "test")
 
 
-async def test_delivery():
+async def check_delivery():
     data = bytes(377372)
     async with ota.serve("127.0.0.1", data) as (url, sent):
         async with aiohttp.ClientSession() as session:
@@ -35,3 +35,8 @@ async def test_delivery():
             async with session.get(url) as res:
                 assert await res.read() == data
                 assert sent.is_set()
+
+
+if __name__ == "__main__":
+    import asyncio
+    asyncio.run(check_delivery())

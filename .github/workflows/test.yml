@@ -24,3 +24,4 @@ jobs:
           python-version: "3.14"
       - run: pip install uv && uv pip install --system pytest-homeassistant-custom-component
       - run: python -m pytest -q
+      - run: python test_ota.py
