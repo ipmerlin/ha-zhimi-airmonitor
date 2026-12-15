@@ -26,6 +26,14 @@ async def test_setup(hass, enable_custom_integrations):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         assert len(hass.states.async_all()) >= 6
+        flow = hass.config_entries.options
+        form = await flow.async_init(entry.entry_id)
+        assert form["step_id"] == "init"
+        with patch("custom_components.zhimi_airmonitor.config_flow.load_image", return_value=("TEST", b"test")), patch("custom_components.zhimi_airmonitor.config_flow.preflight", return_value=None):
+            form = await flow.async_configure(form["flow_id"], {"image": "test"})
+            assert form["step_id"] == "confirm"
+            cancelled = await flow.async_configure(form["flow_id"], {"confirm": False})
+            assert cancelled["reason"] == "cancelled"
         button = next(s.entity_id for s in hass.states.async_all("button") if "zhimi" in s.entity_id)
         await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
         timezone.assert_called_once_with(hass.config.time_zone)

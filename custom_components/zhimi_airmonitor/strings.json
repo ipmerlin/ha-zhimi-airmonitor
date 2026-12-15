@@ -1,4 +1,32 @@
 {
+  "options": {
+    "step": {
+      "init": {
+        "title": "Local firmware",
+        "description": "Select a known .bin for MW300 1.4.3_8103. This step only checks the file.",
+        "data": {
+          "image": "Firmware file"
+        }
+      },
+      "confirm": {
+        "title": "Install {label}?",
+        "description": "Monitor {host}, image {label}. The device may stop booting. Network restore requires working miIO. Keep USB connected and HA running. Check HA notifications for status.",
+        "data": {
+          "confirm": "I accept the risk and start installation"
+        }
+      }
+    },
+    "error": {
+      "image": "File does not match the known Xiaomi or MSK image."
+    },
+    "abort": {
+      "busy": "Busy or unknown OTA state.",
+      "offline": "Entry not loaded.",
+      "wrong_device": "Could not confirm model, MW300 and 1.4.3_8103.",
+      "power": "USB and 50% battery required.",
+      "cancelled": "Installation cancelled."
+    }
+  },
   "exceptions": {
     "timezone_unavailable": {
       "message": "Both time zone commands are unavailable (-32601). Firmware {firmware}. Time unchanged."
