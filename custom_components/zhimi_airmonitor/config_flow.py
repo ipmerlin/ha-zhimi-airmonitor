@@ -18,9 +18,19 @@ class ZhimiFlow(ConfigFlow, domain=DOMAIN):
         return FirmwareOptions()
 
     async def async_step_user(self, user_input=None):
+        return await self._connection_form(user_input)
+
+    async def async_step_reconfigure(self, user_input=None):
+        return await self._connection_form(user_input, self._get_reconfigure_entry())
+
+    async def _connection_form(self, user_input, entry=None):
+        if entry and getattr(getattr(entry, "runtime_data", None), "ota_active", False):
+            return self.async_abort(reason="ota_busy")
         errors = {}
         if user_input is not None:
             data = {k: v.strip() for k, v in user_input.items()}
+            if entry and not data.get("token"):
+                data["token"] = entry.data["token"]
             try:
                 monitor = Monitor(**data)
                 did = await self.hass.async_add_executor_job(monitor.identify)
@@ -31,13 +41,22 @@ class ZhimiFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "cannot_connect"
             else:
                 await self.async_set_unique_id(did)
+                if entry:
+                    self._abort_if_unique_id_mismatch(reason="wrong_device")
+                    if getattr(getattr(entry, "runtime_data", None), "ota_active", False):
+                        return self.async_abort(reason="ota_busy")
+                    return self.async_update_reload_and_abort(
+                        entry, data_updates=data, reason="reconfigure_successful"
+                    )
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(title="Zhimi Air Monitor", data=data)
+        host = vol.Required("host", default=entry.data["host"]) if entry else vol.Required("host")
+        token = vol.Optional("token") if entry else vol.Required("token")
         return self.async_show_form(
-            step_id="user", errors=errors,
+            step_id="reconfigure" if entry else "user", errors=errors,
             data_schema=vol.Schema({
-                vol.Required("host"): str,
-                vol.Required("token"): selector.TextSelector(
+                host: str,
+                token: selector.TextSelector(
                     selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
                 ),
             }),

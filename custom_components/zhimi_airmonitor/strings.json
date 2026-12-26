@@ -40,6 +40,14 @@
           "host": "IPv4 address",
           "token": "miIO token"
         }
+      },
+      "reconfigure": {
+        "title": "Monitor connection",
+        "description": "Enter a new miIO token or leave it blank to keep the current token. The connection to this monitor will be verified before saving.",
+        "data": {
+          "host": "IPv4 address",
+          "token": "miIO token"
+        }
       }
     },
     "error": {
@@ -47,7 +55,10 @@
       "cannot_connect": "Cannot read zhimi.airmonitor.v1. Check power, address, token and UDP 54321."
     },
     "abort": {
-      "already_configured": "Monitor already configured."
+      "already_configured": "Monitor already configured.",
+      "wrong_device": "This is a different monitor. Settings were not changed.",
+      "ota_busy": "Wait for the firmware update to finish.",
+      "reconfigure_successful": "Connection verified and settings saved."
     }
   },
   "entity": {

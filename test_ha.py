@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from homeassistant.config_entries import SOURCE_RECONFIGURE
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.zhimi_airmonitor import DOMAIN
@@ -45,4 +46,47 @@ async def test_setup(hass, enable_custom_integrations):
             assert data == {"model": "zhimi.airmonitor.v1", "fw_ver": "1.4.3_8103",
                             "ota_state": "idle", "usb_state": "on", "battery": 94}
             assert [c.args[0] for c in rpc.call_args_list] == ["miIO.info", "miIO.get_ota_state"]
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_reconfigure(hass, enable_custom_integrations):
+    original = {"host": "127.0.0.1", "token": "ab" * 16}
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="1", title="Monitor", data=original)
+    entry.add_to_hass(hass)
+    flow = hass.config_entries.flow
+    context = {"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+    updated = {"host": original["host"], "token": "cd" * 16}
+    # Start with an unavailable entry, as after a Wi-Fi reset.
+    form = await flow.async_init(DOMAIN, context=context.copy())
+    assert form["step_id"] == "reconfigure"
+    assert form["data_schema"]({}) == {"host": original["host"]}
+    with patch.object(Monitor, "identify", side_effect=TimeoutError):
+        error = await flow.async_configure(form["flow_id"], updated)
+        assert error["errors"] == {"base": "cannot_connect"}
+        assert entry.data == original
+    with patch.object(Monitor, "status", return_value={
+        "power": "on", "aqi": 12, "battery": 94, "usb_state": "on", "time_state": "off"
+    }), patch.object(Monitor, "identify", return_value="2") as identify:
+        rejected = await flow.async_configure(form["flow_id"], updated)
+        assert rejected["reason"] == "wrong_device"
+        assert entry.data == original
+        identify.return_value = "1"
+        form = await flow.async_init(DOMAIN, context=context.copy())
+        result = await flow.async_configure(form["flow_id"], updated)
+        assert result["reason"] == "reconfigure_successful"
+        await hass.async_block_till_done()
+        assert entry.data == updated
+        assert entry.runtime_data.device.token == bytes.fromhex(updated["token"])
+        ids = {s.entity_id for s in hass.states.async_all()}
+        assert len(ids) >= 6
+        form = await flow.async_init(DOMAIN, context=context.copy())
+        result = await flow.async_configure(form["flow_id"], {"host": "127.0.0.2"})
+        await hass.async_block_till_done()
+        assert entry.data == {**updated, "host": "127.0.0.2"}
+        assert entry.unique_id == "1"
+        assert ids == {s.entity_id for s in hass.states.async_all()}
+        entry.runtime_data.ota_active = True
+        busy = await flow.async_init(DOMAIN, context=context.copy())
+        assert busy["reason"] == "ota_busy"
+        entry.runtime_data.ota_active = False
         assert await hass.config_entries.async_unload(entry.entry_id)
